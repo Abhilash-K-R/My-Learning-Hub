@@ -10,6 +10,7 @@ import {
   HardDriveDownload,
   KeyRound,
   LayoutDashboard,
+  LogOut,
   Map,
   Menu,
   Search,
@@ -50,10 +51,19 @@ interface AppShellProps {
   activeNav: NavKey;
   onSelectNav: (key: NavKey) => void;
   apiStatus: 'checking' | 'online' | 'offline';
+  userName: string;
+  onLogout: () => void;
   children: ReactNode;
 }
 
-export function AppShell({ activeNav, onSelectNav, apiStatus, children }: AppShellProps) {
+export function AppShell({
+  activeNav,
+  onSelectNav,
+  apiStatus,
+  userName,
+  onLogout,
+  children,
+}: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const statusMeta =
@@ -126,6 +136,16 @@ export function AppShell({ activeNav, onSelectNav, apiStatus, children }: AppShe
               <span className={`h-2 w-2 rounded-full ${statusMeta.dot}`} />
               {statusMeta.text}
             </span>
+            <span className="hidden text-xs text-[#94A3B8] sm:inline">{userName}</span>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#303949] bg-[#202633] px-2.5 py-1 text-xs text-[#94A3B8] transition-colors hover:bg-[#272E3E] hover:text-[#F1F5F9]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
           </div>
         </header>
 
