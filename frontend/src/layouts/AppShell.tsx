@@ -1,0 +1,213 @@
+import { type ReactNode, useState } from 'react';
+import {
+  Activity,
+  Bell,
+  BookOpen,
+  Bot,
+  CalendarCheck,
+  CheckSquare,
+  FolderKanban,
+  HardDriveDownload,
+  KeyRound,
+  LayoutDashboard,
+  Map,
+  Menu,
+  Search,
+  Timer,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { NavKey } from '../App.tsx';
+
+interface NavItem {
+  key: NavKey;
+  label: string;
+  icon: typeof LayoutDashboard;
+  group: 'Overview' | 'Learning' | 'Productivity' | 'Insights' | 'System';
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview' },
+  { key: 'resources', label: 'Resources', icon: BookOpen, group: 'Learning' },
+  { key: 'roadmaps', label: 'Roadmaps', icon: Map, group: 'Learning' },
+  { key: 'conversations', label: 'AI Chats', icon: Bot, group: 'Learning' },
+  { key: 'accounts', label: 'Accounts', icon: KeyRound, group: 'Learning' },
+  { key: 'tasks', label: 'Tasks', icon: CheckSquare, group: 'Productivity' },
+  { key: 'projects', label: 'Projects', icon: FolderKanban, group: 'Productivity' },
+  { key: 'reminders', label: 'Reminders', icon: Bell, group: 'Productivity' },
+  { key: 'focus', label: 'Focus Mode', icon: Timer, group: 'Productivity' },
+  { key: 'activity', label: 'Activity', icon: Activity, group: 'Insights' },
+  { key: 'reviews', label: 'Weekly Review', icon: CalendarCheck, group: 'Insights' },
+  { key: 'recycle-bin', label: 'Recycle Bin', icon: Trash2, group: 'System' },
+  { key: 'backup', label: 'Backup & Settings', icon: HardDriveDownload, group: 'System' },
+];
+
+const GROUPS: NavItem['group'][] = ['Overview', 'Learning', 'Productivity', 'Insights', 'System'];
+
+const MOBILE_PRIMARY: NavKey[] = ['dashboard', 'resources', 'tasks', 'focus'];
+
+interface AppShellProps {
+  activeNav: NavKey;
+  onSelectNav: (key: NavKey) => void;
+  apiStatus: 'checking' | 'online' | 'offline';
+  children: ReactNode;
+}
+
+export function AppShell({ activeNav, onSelectNav, apiStatus, children }: AppShellProps) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const statusMeta =
+    apiStatus === 'online'
+      ? { dot: 'bg-[#10B981]', text: 'API Connected' }
+      : apiStatus === 'checking'
+        ? { dot: 'bg-[#F59E0B]', text: 'Checking API…' }
+        : { dot: 'bg-[#94A3B8]', text: 'Local Shell Only' };
+
+  return (
+    <div className="flex min-h-screen bg-[#151922] text-[#F1F5F9]">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#303949] bg-[#202633] lg:flex">
+        <div className="flex h-14 items-center gap-2.5 border-b border-[#303949] px-4">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#F59E0B] bg-[#151922] font-bold text-[#F59E0B]">
+            M
+          </div>
+          <span className="text-sm font-semibold tracking-tight">My Learning Hub</span>
+        </div>
+
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {GROUPS.map((group) => (
+            <div key={group}>
+              <p className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-[#94A3B8]">
+                {group}
+              </p>
+              <div className="space-y-0.5">
+                {NAV_ITEMS.filter((i) => i.group === group).map((item) => {
+                  const Icon = item.icon;
+                  const active = activeNav === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onSelectNav(item.key)}
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+                        active
+                          ? 'bg-[#F59E0B]/15 font-medium text-[#F59E0B]'
+                          : 'text-[#94A3B8] hover:bg-[#272E3E] hover:text-[#F1F5F9]'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#303949] bg-[#151922]/95 px-4 backdrop-blur lg:px-6">
+          <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[#F59E0B] bg-[#202633] text-xs font-bold text-[#F59E0B]">
+              M
+            </div>
+            <span className="text-sm font-semibold">My Learning Hub</span>
+          </div>
+
+          <div className="hidden flex-1 max-w-md items-center gap-2 rounded-lg border border-[#303949] bg-[#202633] px-3 py-1.5 text-sm text-[#94A3B8] lg:flex">
+            <Search className="h-4 w-4" />
+            <span>Universal Search (Ctrl+K) — Phase 3</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#303949] bg-[#202633] px-3 py-1 text-xs text-[#F1F5F9]">
+              <span className={`h-2 w-2 rounded-full ${statusMeta.dot}`} />
+              {statusMeta.text}
+            </span>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</main>
+      </div>
+
+      {/* Mobile Bottom Nav */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-[#303949] bg-[#202633] lg:hidden">
+        {NAV_ITEMS.filter((i) => MOBILE_PRIMARY.includes(i.key)).map((item) => {
+          const Icon = item.icon;
+          const active = activeNav === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => onSelectNav(item.key)}
+              className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 rounded-lg px-2 text-[11px] ${
+                active ? 'text-[#F59E0B]' : 'text-[#94A3B8]'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 rounded-lg px-2 text-[11px] text-[#94A3B8]"
+        >
+          <Menu className="h-5 w-5" />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {/* Mobile Drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            className="flex-1 bg-black/60"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <div className="flex w-72 flex-col border-l border-[#303949] bg-[#202633]">
+            <div className="flex h-14 items-center justify-between border-b border-[#303949] px-4">
+              <span className="text-sm font-semibold">All Modules</span>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-[#272E3E] hover:text-[#F1F5F9]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-1 overflow-y-auto p-3">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = activeNav === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      onSelectNav(item.key);
+                      setDrawerOpen(false);
+                    }}
+                    className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${
+                      active
+                        ? 'bg-[#F59E0B]/15 font-medium text-[#F59E0B]'
+                        : 'text-[#94A3B8] hover:bg-[#272E3E] hover:text-[#F1F5F9]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
