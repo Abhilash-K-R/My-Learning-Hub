@@ -13,12 +13,15 @@ import {
   LogOut,
   Map,
   Menu,
+  RefreshCw,
   Search,
   Timer,
   Trash2,
   X,
 } from 'lucide-react';
 import type { NavKey } from '../App.tsx';
+import { ConflictResolverModal } from '../components/ConflictResolverModal.tsx';
+import { useSyncStatus } from '../hooks/useSyncStatus.ts';
 
 interface NavItem {
   key: NavKey;
@@ -65,13 +68,23 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [conflictsOpen, setConflictsOpen] = useState(false);
+  const { online, pendingCount, failedCount, conflictCount, lastSyncedAt, syncNow } =
+    useSyncStatus();
 
-  const statusMeta =
-    apiStatus === 'online'
-      ? { dot: 'bg-[#10B981]', text: 'API Connected' }
-      : apiStatus === 'checking'
-        ? { dot: 'bg-[#F59E0B]', text: 'Checking API…' }
-        : { dot: 'bg-[#94A3B8]', text: 'Local Shell Only' };
+  const statusMeta = !online
+    ? { dot: 'bg-[#94A3B8]', text: pendingCount > 0 ? `Offline · ${pendingCount} pending` : 'Offline' }
+    : conflictCount > 0
+      ? { dot: 'bg-[#F59E0B]', text: `Conflict (${conflictCount})` }
+      : failedCount > 0
+        ? { dot: 'bg-[#EF4444]', text: `Failed (${failedCount})` }
+        : pendingCount > 0
+          ? { dot: 'bg-[#3B82F6]', text: `Pending (${pendingCount})` }
+          : apiStatus === 'online'
+            ? { dot: 'bg-[#10B981]', text: 'Synced' }
+            : apiStatus === 'checking'
+              ? { dot: 'bg-[#F59E0B]', text: 'Checking…' }
+              : { dot: 'bg-[#94A3B8]', text: 'Local Shell' };
 
   return (
     <div className="flex min-h-screen bg-[#151922] text-[#F1F5F9]">
@@ -132,10 +145,20 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#303949] bg-[#202633] px-3 py-1 text-xs text-[#F1F5F9]">
+            <button
+              type="button"
+              onClick={() => (conflictCount > 0 ? setConflictsOpen(true) : syncNow())}
+              title={
+                lastSyncedAt
+                  ? `Last synced: ${new Date(lastSyncedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`
+                  : 'Click to sync now'
+              }
+              className="inline-flex items-center gap-2 rounded-full border border-[#303949] bg-[#202633] px-3 py-1 text-xs text-[#F1F5F9] transition-colors hover:bg-[#272E3E]"
+            >
               <span className={`h-2 w-2 rounded-full ${statusMeta.dot}`} />
-              {statusMeta.text}
-            </span>
+              <span>{statusMeta.text}</span>
+              <RefreshCw className="h-3 w-3 text-[#94A3B8]" />
+            </button>
             <span className="hidden text-xs text-[#94A3B8] sm:inline">{userName}</span>
             <button
               type="button"
@@ -149,7 +172,27 @@ export function AppShell({
           </div>
         </header>
 
+        {!online && (
+          <div className="border-b border-[#303949] bg-[#202633] px-4 py-2 text-xs text-[#F59E0B] lg:px-6">
+            Offline mode — changes are saved safely in this device&apos;s IndexedDB and will sync automatically when you reconnect.
+          </div>
+        )}
+
+        {online && conflictCount > 0 && (
+          <div className="flex items-center justify-between border-b border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-2 text-xs text-[#F59E0B] lg:px-6">
+            <span>{conflictCount} sync conflict(s) need your review before overwriting data.</span>
+            <button
+              type="button"
+              onClick={() => setConflictsOpen(true)}
+              className="rounded border border-[#F59E0B]/50 px-2 py-0.5 font-medium hover:bg-[#F59E0B]/20"
+            >
+              Resolve
+            </button>
+          </div>
+        )}
+
         <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</main>
+        <ConflictResolverModal open={conflictsOpen} onClose={() => setConflictsOpen(false)} />
       </div>
 
       {/* Mobile Bottom Nav */}

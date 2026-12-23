@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { clearLocalWorkspace } from './database/db.ts';
 import { AppShell } from './layouts/AppShell.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { ApiError, type UserProfile, fetchCurrentUser, logoutOnline } from './services/auth.ts';
+import { runSyncCycle } from './sync/syncEngine.ts';
 
 export type NavKey =
   | 'dashboard'
@@ -37,6 +39,7 @@ export default function App() {
       const user = await fetchCurrentUser();
       setApiStatus('online');
       setAuth({ kind: 'authenticated', user });
+      void runSyncCycle();
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) {
@@ -77,16 +80,19 @@ export default function App() {
   const handleLogout = useCallback(async () => {
     setLogoutMessage(null);
     if (!navigator.onLine) {
+      await clearLocalWorkspace();
       setLogoutMessage(
-        'Offline sign-out: local state cleared on this device. Server-side session revocation could not be confirmed while offline.',
+        'Offline sign-out: local IndexedDB data cleared on this device. Server-side session revocation could not be confirmed while offline.',
       );
       setAuth({ kind: 'unauthenticated', sessionExpired: false, error: null });
       return;
     }
     try {
       await logoutOnline();
+      await clearLocalWorkspace();
       setAuth({ kind: 'unauthenticated', sessionExpired: false, error: null });
     } catch (err) {
+      await clearLocalWorkspace();
       const msg =
         err instanceof ApiError
           ? err.message

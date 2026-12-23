@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
+from app.api.sync import router as sync_router
 from app.config import get_settings
 from app.utils.errors import AppError, app_error_handler, validation_error_handler
 
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    app.include_router(sync_router, prefix="/api")
     return app
 
 
