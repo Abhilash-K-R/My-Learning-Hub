@@ -54,9 +54,11 @@ def create_app() -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/auth") else response.headers.get("Cache-Control", "")
-        if not response.headers["Cache-Control"]:
-            del response.headers["Cache-Control"]
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+            if is_prod or request.url.path.startswith("/api/auth"):
+                response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         if is_prod:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response

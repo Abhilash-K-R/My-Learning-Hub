@@ -9,7 +9,9 @@ import {
 } from '../components/ui/FormFields.tsx';
 import { StatusBadge } from '../components/ui/StatusBadge.tsx';
 import { useToast } from '../components/ui/ToastProvider.tsx';
+import { type LocalEntityBase, db } from '../database/db.ts';
 import { apiFetch } from '../services/auth.ts';
+import { updateLocalRecord } from '../sync/offlineHelpers.ts';
 import { formatDateIST, formatDurationLabel } from '../utils/format.ts';
 
 interface ReviewRecord {
@@ -47,13 +49,26 @@ export function WeeklyReviewPage() {
       setBlockers(current.blockers_notes ?? '');
       setFocus(current.next_week_focus ?? '');
       setHistory(all.filter((r) => r.id !== current.id));
-    } catch (err) {
-      notify(
-        err instanceof Error
-          ? err.message
-          : 'Weekly Review metrics require a live backend connection.',
-        'info',
-      );
+      // Mirror into Dexie so offline reflection edits work seamlessly.
+      await db.weekly_reviews.put({ ...(current as unknown as LocalEntityBase), sync_status: 'synced' });
+      for (const h of all) {
+        await db.weekly_reviews.put({ ...(h as unknown as LocalEntityBase), sync_status: 'synced' });
+      }
+    } catch {
+      const localAll = (await db.weekly_reviews.toArray())
+        .filter((r) => !r.deleted_at)
+        .sort((a, b) => String(b.week_start_date ?? '').localeCompare(String(a.week_start_date ?? '')));
+      if (localAll.length > 0) {
+        const current = localAll[0] as unknown as ReviewRecord;
+        setReview(current);
+        setWins(current.wins_notes ?? '');
+        setBlockers(current.blockers_notes ?? '');
+        setFocus(current.next_week_focus ?? '');
+        setHistory(localAll.slice(1) as unknown as ReviewRecord[]);
+        notify('Showing cached Weekly Review offline. Edits will sync when back online.', 'info');
+      } else {
+        notify('Weekly Review metrics require a live backend connection the first time.', 'info');
+      }
     } finally {
       setLoading(false);
     }
@@ -67,18 +82,29 @@ export function WeeklyReviewPage() {
     if (!review) return;
     setSaving(true);
     try {
-      const updated = await apiFetch<ReviewRecord>(`/weekly-reviews/${review.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          wins_notes: wins.trim() || null,
-          blockers_notes: blockers.trim() || null,
-          next_week_focus: focus.trim() || null,
-          status: nextStatus ?? review.status,
-          base_version: review.version,
-        }),
-      });
-      setReview(updated);
-      notify(nextStatus === 'reviewed' ? 'Weekly review marked reviewed!' : 'Reflection saved.');
+      const patch = {
+        wins_notes: wins.trim() || null,
+        blockers_notes: blockers.trim() || null,
+        next_week_focus: focus.trim() || null,
+        status: nextStatus ?? review.status,
+      };
+      const existing = await db.weekly_reviews.get(review.id);
+      if (existing) {
+        await updateLocalRecord('weekly_reviews', existing, patch);
+        setReview({ ...review, ...patch });
+        notify(
+          nextStatus === 'reviewed'
+            ? 'Weekly review marked reviewed (saved locally & syncing).'
+            : 'Reflection saved (syncing when online).',
+        );
+      } else {
+        const updated = await apiFetch<ReviewRecord>(`/weekly-reviews/${review.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ ...patch, base_version: review.version }),
+        });
+        setReview(updated);
+        notify(nextStatus === 'reviewed' ? 'Weekly review marked reviewed!' : 'Reflection saved.');
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Unable to save review.', 'error');
     } finally {

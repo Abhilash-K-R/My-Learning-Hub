@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ToastProvider } from './components/ui/ToastProvider.tsx';
-import { clearLocalWorkspace } from './database/db.ts';
+import { clearLocalWorkspace, db } from './database/db.ts';
 import { AppShell } from './layouts/AppShell.tsx';
 import { AccountsPage } from './pages/AccountsPage.tsx';
 import { ActivityPage } from './pages/ActivityPage.tsx';
@@ -55,6 +55,13 @@ export default function App() {
     setApiStatus('checking');
     try {
       const user = await fetchCurrentUser();
+      // Guard against account switching on the same browser profile:
+      // never expose a previous user's cached IndexedDB workspace.
+      const prevOwner = await db.sync_meta.get('owner_user_id');
+      if (prevOwner && prevOwner.value && prevOwner.value !== user.id) {
+        await clearLocalWorkspace();
+      }
+      await db.sync_meta.put({ key: 'owner_user_id', value: user.id });
       setApiStatus('online');
       setAuth({ kind: 'authenticated', user });
       void runSyncCycle();

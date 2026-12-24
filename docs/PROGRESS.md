@@ -14,8 +14,9 @@
 | Phase 2: Authentication & Session Security | **Done (Mocked OIDC)** | Git commit `417518a`; 33/33 tests passed; real Google Cloud creds pending |
 | Phase 3: Offline Synchronisation Engine | **Done (Backend Verified + Frontend Built)** | Git commit `4e9d2bd`; 39/39 tests passed; Dexie.js mirror + Conflict Resolver UI |
 | Phase 4: Core Application APIs (All 15 Groups) | **Done** | Git commit `21248b2`; all 19 FastAPI routers wired & verified on live PG17 (`mlh_app`). 45/45 backend tests passed. |
-| Phase 5: Frontend Module Integration | **Done (Built + Proxy Smoke Tested)** | **All 13 UI modules connected to Dexie.js + sync engine + APIs; reusable UI primitives; `Ctrl+K` Universal Search; 45/45 backend tests, `typecheck`, PWA `build`, and Vite proxy E2E smoke test passed. Interactive Chrome click-through pending Chrome remote debugging.** |
-| Phase 6: Security Audit & ₹0 Deployment | Pending | Cloudflare Pages + Render Free (approval required) |
+| Phase 5: Frontend Module Integration | **Done** | Git commit `ba5e982`; all 13 UI modules connected to Dexie.js + sync engine + APIs; reusable UI primitives; `Ctrl+K` Universal Search. |
+| Phase 6A: QA, Security Audit & Offline Verification | **Done** | **48/48 backend tests (PG17), `typecheck`, PWA `build`, and 12/12 real headless Google Chrome CDP E2E + offline tests passed. Security & offline defects fixed.** |
+| Phase 6B: ₹0 Cloud Deployment | Pending | Cloudflare Pages + Render Free + Neon Free (approval & Google OAuth creds required) |
 
 ## Phase 4 API Groups Implemented
 - **Group A:** `/api/dashboard`, `/api/resources` (+ `/progress`, `/reopen`), `/api/conversations`, `/api/accounts`
@@ -48,3 +49,15 @@
 - **Vite dev proxy + PG17 smoke check:** Verified `GET /`, `GET /api/auth/me`, `GET /api/dashboard`, `GET /api/weekly-reviews/current`, `GET /api/recycle-bin`, `GET /api/backup/export.json`, `POST /api/sync/push` (confirmed CSRF Origin enforcement rejected `127.0.0.1:5173` and accepted `localhost:5173`), `GET /api/sync/pull`, and `GET /api/search?q=Proxy+Smoke` (HTTP 200, `total: 1`). Temporary smoke session/resource/review rows cleaned up afterwards (`mlh_app` correctly blocked `DELETE FROM users`).
 - **Not yet verified in an interactive Chrome session:** Chrome DevTools remote debugging (`chrome://inspect/#remote-debugging`) was not active (`DevToolsActivePort` missing), so visual click-through, actual browser offline/reload/reconnect testing, and two-browser conflict testing remain open for when Chrome debugging is enabled.
 - **Google OAuth:** Real Google Cloud credentials are still pending (`GOOGLE_CLIENT_ID` / `ALLOWED_GOOGLE_SUB` are `CHANGE_ME` in local `.env`).
+
+## Phase 6A — Security Audit, Fixes, Headless Chrome E2E & ₹0 Research
+- **Defects Found & Fixed:**
+  1. **High — Cross-user cached IndexedDB risk on account switch (`frontend/src/App.tsx`):** Added `owner_user_id` check in `sync_meta` on login; wipes IndexedDB before sync/render if a different user ID ever signs in on the same browser profile.
+  2. **High — CSV formula injection (`backend/app/api/backup.py`):** Added `_csv_safe_cell()` to neutralize cells starting with `=`, `+`, `-`, `@`, `\t`, `\r` with a leading `'`.
+  3. **Medium — Missing security headers & API caching (`backend/app/main.py`):** Added `Permissions-Policy`, `Cache-Control: no-store` on all `/api/*` routes, and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` on auth/prod API responses.
+  4. **Medium — Offline-first Weekly Review & stale join links:** `WeeklyReviewPage.tsx` now mirrors reviews to Dexie and saves reflection edits through `updateLocalRecord()` (`sync_outbox`); `ResourcesPage.tsx` and `ConversationsPage.tsx` now soft-delete replaced/cleared join links when editing.
+- **New Automated Test Suite (`backend/tests/test_security_and_recovery.py`):** Security headers + `no-store`, CSV formula neutralization, multi-module JSON export/validate/idempotent merge restore, invalid schema rejection, and broken internal FK rejection.
+- **Regression Results:** Backend `python -m pytest -v` → **48/48 passed** (live PG17, `14.59s`); Frontend `npm run typecheck` exit `0`; PWA `npm run build` exit `0` (`dist/sw.js` generated).
+- **Real Headless Google Chrome E2E (via CDP + `websockets`, 12/12 passed):** Login page render, mobile 390×844 login overflow check, authenticated Dashboard, navigation through all 13 modules, Resource creation via modal + PG17 sync, `Ctrl+K` Universal Search, Focus Mode start → pause → resume → complete, **offline** Task creation → Dexie + `sync_outbox` (`1` op), `localStorage.length === 0` + zero auth tokens in IndexedDB, reconnect draining `sync_outbox` to `0`, mobile 390×844 authenticated Dashboard overflow check, zero uncaught JS exceptions.
+- **Remaining Unverified / Open Items:** Real Google Cloud OAuth credentials, interactive two-browser conflict UI walkthrough, and background Web Push (VAPID) delivery when app tabs are closed.
+- **₹0 Deployment Research Summary:** Neon Free (1 GB storage, 100 CU-hr/mo, scale-to-zero after 5 min, no credit card), Render Free (750 instance hrs/mo, sleeps after 15 min idle, ~1 min cold start; **do not use Render Free Postgres since it expires in 30 days**), Cloudflare Pages Free (unlimited static bandwidth, 100k Functions req/day, 10 ms CPU/req, 500 builds/mo).

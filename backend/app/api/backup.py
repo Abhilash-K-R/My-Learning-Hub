@@ -183,6 +183,13 @@ def export_json_backup(
     }
 
 
+def _csv_safe_cell(value: Any) -> Any:
+    """Neutralize CSV/Excel formula injection (OWASP recommendation)."""
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
 @router.get("/export.csv")
 def export_csv_table(
     table: str = Query(...),
@@ -203,7 +210,7 @@ def export_csv_table(
     writer.writeheader()
     for r in rows:
         serialized = serialize_model(r)
-        writer.writerow({k: serialized.get(k, "") for k in cols})
+        writer.writerow({k: _csv_safe_cell(serialized.get(k, "")) for k in cols})
     buf.seek(0)
     return StreamingResponse(
         iter([buf.getvalue()]),

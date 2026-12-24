@@ -30,6 +30,7 @@ import { type LocalEntityBase, db } from '../database/db.ts';
 import {
   createLocalRecord,
   ensureJoinLink,
+  removeJoinLink,
   softDeleteLocalRecord,
   updateLocalRecord,
 } from '../sync/offlineHelpers.ts';
@@ -194,14 +195,26 @@ export function ResourcesPage({ onStartFocus }: ResourcesPageProps) {
         resourceId = await createLocalRecord('learning_resources', payload);
         notify('Resource added (saved locally & syncing).');
       }
+      const prevTrack = bundle?.trackResLinks.find((l) => l.resource_id === resourceId);
+      if (prevTrack && prevTrack.track_id !== form.track_id) {
+        await removeJoinLink('track_resources', prevTrack);
+      }
       if (form.track_id) {
         await ensureJoinLink('track_resources', { track_id: form.track_id, resource_id: resourceId });
+      }
+      const prevProj = bundle?.projResLinks.find((l) => l.resource_id === resourceId);
+      if (prevProj && prevProj.project_id !== form.project_id) {
+        await removeJoinLink('project_resources', prevProj);
       }
       if (form.project_id) {
         await ensureJoinLink('project_resources', {
           project_id: form.project_id,
           resource_id: resourceId,
         });
+      }
+      const prevAcc = bundle?.resAccLinks.find((l) => l.resource_id === resourceId);
+      if (prevAcc && prevAcc.account_id !== form.account_id) {
+        await removeJoinLink('resource_accounts', prevAcc);
       }
       if (form.account_id) {
         await ensureJoinLink('resource_accounts', {

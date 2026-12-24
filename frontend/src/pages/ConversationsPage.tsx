@@ -19,6 +19,7 @@ import { type LocalEntityBase, db } from '../database/db.ts';
 import {
   createLocalRecord,
   ensureJoinLink,
+  removeJoinLink,
   softDeleteLocalRecord,
   updateLocalRecord,
 } from '../sync/offlineHelpers.ts';
@@ -169,11 +170,19 @@ export function ConversationsPage() {
         convId = await createLocalRecord('ai_conversations', payload);
         notify('AI conversation saved.');
       }
+      const prevTrack = bundle?.trackConv.find((l) => l.conversation_id === convId);
+      if (prevTrack && prevTrack.track_id !== form.track_id) {
+        await removeJoinLink('track_conversations', prevTrack);
+      }
       if (form.track_id) {
         await ensureJoinLink('track_conversations', {
           track_id: form.track_id,
           conversation_id: convId,
         });
+      }
+      const prevProj = bundle?.projConv.find((l) => l.conversation_id === convId);
+      if (prevProj && prevProj.project_id !== form.project_id) {
+        await removeJoinLink('project_conversations', prevProj);
       }
       if (form.project_id) {
         await ensureJoinLink('project_conversations', {
