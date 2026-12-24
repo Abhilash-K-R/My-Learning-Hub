@@ -17,7 +17,8 @@
 | Phase 5: Frontend Module Integration | **Done** | Git commit `ba5e982`; all 13 UI modules connected to Dexie.js + sync engine + APIs; reusable UI primitives; `Ctrl+K` Universal Search. |
 | Phase 6A: QA, Security Audit & Offline Verification | **Done** | Git commit `3e93ef3`; 48/48 backend tests (PG17), `typecheck`, PWA `build`, and 12/12 real headless Google Chrome CDP E2E + offline tests passed. |
 | Phase 6B: Deployment Preparation (No Deploy) | **Done** | Git commit `bc8ca67` / `5411ba2`; `.env.production.example`, `render.yaml`, hardened CF proxy, offline restart & conflict UI verified in Chrome. |
-| Phase 7: Release Readiness Audit | **Done — Ready w/ Limitations** | **Independent code audit in `docs/RELEASE_AUDIT.md`. Fixed Workbox `/api/*` `navigateFallbackDenylist`, `ConflictResolverModal` a11y, and Backup file-input reset. 48/48 backend tests passed; `npm audit`: 0 crit/0 high/3 mod build-time.** |
+| Phase 7: Release Readiness Audit | **Done — Ready w/ Limitations** | Git commit `bb3afa9` pushed to `origin/dev`. Independent code audit in `docs/RELEASE_AUDIT.md`. |
+| Phase 8: Controlled Private Deployment (₹0) | **LIVE & VERIFIED** | **All 4 providers live at ₹0: Neon Free PG17 (`mlh_app` least privilege, 26 tables), Google Cloud OAuth (`Testing` mode, single `ALLOWED_GOOGLE_SUB`), Render Free FastAPI, Cloudflare Pages + hardened same-origin `/api/*` proxy. Live Google Sign-In & `● Synced` verified on `https://my-learning-hub-7rn.pages.dev`.** |
 
 ## Phase 4 API Groups Implemented
 - **Group A:** `/api/dashboard`, `/api/resources` (+ `/progress`, `/reopen`), `/api/conversations`, `/api/accounts`
@@ -73,4 +74,15 @@
   - **Real Chrome offline process restart test:** Created a Task offline, terminated Chrome completely, relaunched Chrome with the same profile directory, verified Task persisted from disk IndexedDB, reconnected, and confirmed `sync_outbox` drained to `0`.
   - **Real Chrome two-client conflict UI walkthrough:** Edited a synced Resource offline in Chrome, updated the same record on PG17 as a second client, reconnected Chrome → Conflict Resolver banner & modal displayed both local and server values → clicked **Keep My Local Version** → confirmed resolved cleanly.
   - Confirmed `mlh_app` lacks `DELETE` privilege on `sync_conflicts` (`InsufficientPrivilege`) as designed.
-  - Confirmed v1 remains strictly **single-user** (`ALLOWED_GOOGLE_SUB`).
+- **Confirmed v1 remains strictly single-user (`ALLOWED_GOOGLE_SUB`).**
+
+## Phase 8 — Live Controlled Private Deployment (₹0 / month)
+- **Live Frontend URL:** `https://my-learning-hub-7rn.pages.dev` (Cloudflare Pages Free, `dev` branch, `React (Vite)`, hardened `functions/api/[[path]].ts` proxy + `_headers` CSP)
+- **Live Backend URL:** `https://my-learning-hub-api.onrender.com` (Render Free Web Service, `dev` branch, `rootDir: backend`)
+- **Database:** Neon Free PostgreSQL 17 (`neondb`, AWS US East 2, `0001_initial_schema` migrated via `mlh_migrator`; runtime connected strictly as `mlh_app`; `alembic_version` denied to `mlh_app`)
+- **Auth:** Google Cloud OAuth (`Testing` mode, single Test User, `ALLOWED_GOOGLE_SUB` verified live)
+- **Live Verification:**
+  - `GET https://my-learning-hub-7rn.pages.dev/api/health` → `200 OK` (`{"status":"ok","service":"my-learning-hub"}`)
+  - `GET https://my-learning-hub-7rn.pages.dev/api/health/db` → `200 OK` (`{"status":"ok","db":"connected"}`)
+  - Real browser Google Sign-In → landed directly on authenticated Dashboard showing **`● Synced`** and user profile (`ABHILASH K R`).
+- **Post-Launch Security Hygiene Note:** Rotate Neon `mlh_migrator` & `mlh_app` passwords quietly whenever convenient (earlier setup screenshot showed them briefly). Keep weekly Sunday JSON backups from **Backup & Settings**.
