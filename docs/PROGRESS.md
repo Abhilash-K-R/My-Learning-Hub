@@ -86,3 +86,18 @@
   - `GET https://my-learning-hub-7rn.pages.dev/api/health/db` → `200 OK` (`{"status":"ok","db":"connected"}`)
   - Real browser Google Sign-In → landed directly on authenticated Dashboard showing **`● Synced`** and user profile (`ABHILASH K R`).
 - **Post-Launch Security Hygiene Note:** Rotate Neon `mlh_migrator` & `mlh_app` passwords quietly whenever convenient (earlier setup screenshot showed them briefly). Keep weekly Sunday JSON backups from **Backup & Settings**.
+
+## Post-Deployment Operational Sign-Off (Baseline `a643896`)
+1. **Secrets & Git history check:** Zero `.env`, `.pem`, `.key`, `.dump`, or credential files in any commit across entire Git history. Live `/api/health/db` = `200 OK` (proves `DATABASE_URL` has no placeholder) and live Google Sign-In succeeded (proves `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `ALLOWED_FRONTEND_ORIGIN`, and `ALLOWED_GOOGLE_SUB` are all configured cleanly without placeholders).
+2. **Google OAuth scopes & Testing-mode expiry:** `backend/app/auth/oidc.py` requests **only** `"scope": "openid email profile"`. Per Google OAuth policy, Testing-mode 7-day expiration applies to refresh tokens for extended/sensitive scopes — not basic OpenID/email/profile sign-in. Our app issues its own 7-day (`SESSION_TTL_HOURS=168`) hashed PostgreSQL session cookie (`mlh_session`), so you simply sign in again once per week.
+3. **Production backup export/restore:** Unauthenticated `/api/backup/export.json` correctly returns `401`. Because we do not hold your live production browser session cookie, perform a 30-second live test yourself inside **Backup & Settings** after adding 1 harmless sample resource: **Export JSON → Upload → Validate → Restore (Merge)**.
+4. **Free-tier operating limits (₹0):**
+   - **Render Free:** Sleeps after **15 min idle**; ~30–60s cold start on first wake; ephemeral filesystem.
+   - **Neon Free:** **100 CU-hours/mo**, **1 GB storage/project**, **5 GB egress/mo**, scales to zero after 5 min idle.
+   - **Cloudflare Pages Free:** Unlimited static bandwidth, **100,000 Functions req/day**, **10 ms CPU/req**, **500 builds/mo**.
+5. **Post-deployment maintenance checklist:**
+   - Rotate Neon `mlh_migrator` & `mlh_app` passwords (since an earlier SQL Editor screenshot briefly displayed them) and update `DATABASE_URL` in Render.
+   - Confirm your GitHub repository visibility is set to **Private**.
+   - Download a weekly JSON backup every **Sunday** from **Backup & Settings** to an encrypted local drive/folder.
+   - Check Neon CU-hrs / storage usage once a month in the Neon dashboard.
+   - Run `alembic upgrade head` locally via `mlh_migrator` before deploying any future schema changes (never via `mlh_app`).
