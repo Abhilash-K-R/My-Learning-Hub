@@ -15,8 +15,8 @@
 | Phase 3: Offline Synchronisation Engine | **Done (Backend Verified + Frontend Built)** | Git commit `4e9d2bd`; 39/39 tests passed; Dexie.js mirror + Conflict Resolver UI |
 | Phase 4: Core Application APIs (All 15 Groups) | **Done** | Git commit `21248b2`; all 19 FastAPI routers wired & verified on live PG17 (`mlh_app`). 45/45 backend tests passed. |
 | Phase 5: Frontend Module Integration | **Done** | Git commit `ba5e982`; all 13 UI modules connected to Dexie.js + sync engine + APIs; reusable UI primitives; `Ctrl+K` Universal Search. |
-| Phase 6A: QA, Security Audit & Offline Verification | **Done** | **48/48 backend tests (PG17), `typecheck`, PWA `build`, and 12/12 real headless Google Chrome CDP E2E + offline tests passed. Security & offline defects fixed.** |
-| Phase 6B: ₹0 Cloud Deployment | Pending | Cloudflare Pages + Render Free + Neon Free (approval & Google OAuth creds required) |
+| Phase 6A: QA, Security Audit & Offline Verification | **Done** | Git commit `3e93ef3`; 48/48 backend tests (PG17), `typecheck`, PWA `build`, and 12/12 real headless Google Chrome CDP E2E + offline tests passed. |
+| Phase 6B: Deployment Preparation (No Deploy) | **Done** | **Prepared `.env.production.example`, `render.yaml`, Cloudflare Pages Function same-origin `/api/*` proxy, `frontend/public/_headers`, safe catch-all 500 error handler, and `docs/DEPLOYMENT.md`. Zero external accounts created, nothing deployed.** |
 
 ## Phase 4 API Groups Implemented
 - **Group A:** `/api/dashboard`, `/api/resources` (+ `/progress`, `/reopen`), `/api/conversations`, `/api/accounts`
@@ -61,3 +61,9 @@
 - **Real Headless Google Chrome E2E (via CDP + `websockets`, 12/12 passed):** Login page render, mobile 390×844 login overflow check, authenticated Dashboard, navigation through all 13 modules, Resource creation via modal + PG17 sync, `Ctrl+K` Universal Search, Focus Mode start → pause → resume → complete, **offline** Task creation → Dexie + `sync_outbox` (`1` op), `localStorage.length === 0` + zero auth tokens in IndexedDB, reconnect draining `sync_outbox` to `0`, mobile 390×844 authenticated Dashboard overflow check, zero uncaught JS exceptions.
 - **Remaining Unverified / Open Items:** Real Google Cloud OAuth credentials, interactive two-browser conflict UI walkthrough, and background Web Push (VAPID) delivery when app tabs are closed.
 - **₹0 Deployment Research Summary:** Neon Free (1 GB storage, 100 CU-hr/mo, scale-to-zero after 5 min, no credit card), Render Free (750 instance hrs/mo, sleeps after 15 min idle, ~1 min cold start; **do not use Render Free Postgres since it expires in 30 days**), Cloudflare Pages Free (unlimited static bandwidth, 100k Functions req/day, 10 ms CPU/req, 500 builds/mo).
+
+## Phase 6B — Deployment Preparation (No Deployment Yet)
+- **Production Templates & Config Added:** `.env.production.example` (placeholders only, zero secrets), `render.yaml` (FastAPI Free web service blueprint, `autoDeploy: false`, no Render Postgres), `frontend/functions/api/[[path]].ts` (Option C same-origin reverse proxy stripping upstream `Set-Cookie` `Domain=` & returning JSON `503` on cold start), `frontend/public/_headers` (SPA CSP & security headers).
+- **Backend Production Hardening:** Added safe catch-all `unhandled_exception_handler` in `backend/app/utils/errors.py` & wired in `backend/app/main.py` (never exposes stack traces, SQL, secrets, or PII in 500 responses).
+- **Deployment & Recovery Guide:** `docs/DEPLOYMENT.md` covering Mermaid architecture diagram, provider comparison, Render Free cold-start disclaimer, Cloudflare Functions feasibility, CORS/CSRF/Cookie/OAuth review, Neon migration & backup procedures, Google OAuth setup without exposing secrets, disaster recovery playbook, and manual deployment checklist.
+- **Strict Restrictions Honored:** No external accounts created, no deployment performed, no billing details entered, no real credentials committed or requested.

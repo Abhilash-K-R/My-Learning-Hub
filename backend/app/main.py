@@ -22,7 +22,12 @@ from app.api.tasks import router as tasks_router
 from app.api.tracks import router as tracks_router
 from app.api.weekly_reviews import router as weekly_reviews_router
 from app.config import get_settings
-from app.utils.errors import AppError, app_error_handler, validation_error_handler
+from app.utils.errors import (
+    AppError,
+    app_error_handler,
+    unhandled_exception_handler,
+    validation_error_handler,
+)
 
 
 def create_app() -> FastAPI:
@@ -39,6 +44,7 @@ def create_app() -> FastAPI:
 
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.add_exception_handler(Exception, unhandled_exception_handler)
 
     app.add_middleware(
         CORSMiddleware,

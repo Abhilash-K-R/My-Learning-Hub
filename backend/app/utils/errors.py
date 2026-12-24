@@ -1,8 +1,11 @@
+import logging
 from typing import Any
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+logger = logging.getLogger("mlh.errors")
 
 
 class AppError(Exception):
@@ -59,4 +62,14 @@ async def validation_error_handler(
         code="validation_error",
         message="One or more fields failed validation.",
         details=details,
+    )
+
+
+async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    """Never expose stack traces, SQL, secrets, or personal data in 500 responses."""
+    logger.error("Unhandled server error: %s", type(exc).__name__)
+    return error_response(
+        status_code=500,
+        code="internal_error",
+        message="An unexpected server error occurred. Please try again later.",
     )
