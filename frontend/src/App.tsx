@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ToastProvider } from './components/ui/ToastProvider.tsx';
 import { clearLocalWorkspace } from './database/db.ts';
 import { AppShell } from './layouts/AppShell.tsx';
+import { AccountsPage } from './pages/AccountsPage.tsx';
+import { ActivityPage } from './pages/ActivityPage.tsx';
+import { BackupSettingsPage } from './pages/BackupSettingsPage.tsx';
+import { ConversationsPage } from './pages/ConversationsPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
+import { FocusModePage } from './pages/FocusModePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { ProjectsPage } from './pages/ProjectsPage.tsx';
+import { RecycleBinPage } from './pages/RecycleBinPage.tsx';
+import { RemindersPage } from './pages/RemindersPage.tsx';
+import { ResourcesPage } from './pages/ResourcesPage.tsx';
+import { RoadmapsPage } from './pages/RoadmapsPage.tsx';
+import { TasksPage } from './pages/TasksPage.tsx';
+import { WeeklyReviewPage } from './pages/WeeklyReviewPage.tsx';
 import { ApiError, type UserProfile, fetchCurrentUser, logoutOnline } from './services/auth.ts';
 import { runSyncCycle } from './sync/syncEngine.ts';
 
@@ -31,6 +44,11 @@ export default function App() {
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [auth, setAuth] = useState<AuthState>({ kind: 'loading' });
   const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
+  const [focusPreset, setFocusPreset] = useState<{
+    resourceId?: string;
+    taskId?: string;
+    title?: string;
+  } | null>(null);
 
   const checkSession = useCallback(async () => {
     setAuth({ kind: 'loading' });
@@ -102,6 +120,50 @@ export default function App() {
     }
   }, []);
 
+  const handleStartFocus = useCallback(
+    (target: { resourceId?: string; taskId?: string; title?: string }) => {
+      setFocusPreset(target);
+      setActiveNav('focus');
+    },
+    [],
+  );
+
+  const renderPage = () => {
+    switch (activeNav) {
+      case 'dashboard':
+        return <DashboardPage onNavigate={setActiveNav} onStartFocus={handleStartFocus} />;
+      case 'resources':
+        return <ResourcesPage onStartFocus={handleStartFocus} />;
+      case 'roadmaps':
+        return <RoadmapsPage />;
+      case 'conversations':
+        return <ConversationsPage />;
+      case 'accounts':
+        return <AccountsPage />;
+      case 'tasks':
+        return <TasksPage onStartFocus={handleStartFocus} />;
+      case 'projects':
+        return <ProjectsPage />;
+      case 'reminders':
+        return <RemindersPage />;
+      case 'focus':
+        return (
+          <FocusModePage
+            preset={focusPreset}
+            onClearPreset={() => setFocusPreset(null)}
+          />
+        );
+      case 'activity':
+        return <ActivityPage />;
+      case 'reviews':
+        return <WeeklyReviewPage />;
+      case 'recycle-bin':
+        return <RecycleBinPage />;
+      case 'backup':
+        return <BackupSettingsPage />;
+    }
+  };
+
   if (auth.kind === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#151922] text-sm text-[#94A3B8]">
@@ -121,14 +183,16 @@ export default function App() {
   }
 
   return (
-    <AppShell
-      activeNav={activeNav}
-      onSelectNav={setActiveNav}
-      apiStatus={apiStatus}
-      userName={auth.user.full_name}
-      onLogout={handleLogout}
-    >
-      <DashboardPage activeNav={activeNav} apiStatus={apiStatus} />
-    </AppShell>
+    <ToastProvider>
+      <AppShell
+        activeNav={activeNav}
+        onSelectNav={setActiveNav}
+        apiStatus={apiStatus}
+        userName={auth.user.full_name}
+        onLogout={handleLogout}
+      >
+        {renderPage()}
+      </AppShell>
+    </ToastProvider>
   );
 }

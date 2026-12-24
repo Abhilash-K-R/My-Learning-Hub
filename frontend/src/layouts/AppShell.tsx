@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   Activity,
   Bell,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { NavKey } from '../App.tsx';
 import { ConflictResolverModal } from '../components/ConflictResolverModal.tsx';
+import { UniversalSearchModal } from '../components/UniversalSearchModal.tsx';
 import { useSyncStatus } from '../hooks/useSyncStatus.ts';
 
 interface NavItem {
@@ -69,8 +70,20 @@ export function AppShell({
 }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [conflictsOpen, setConflictsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const { online, pendingCount, failedCount, conflictCount, lastSyncedAt, syncNow } =
     useSyncStatus();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const statusMeta = !online
     ? { dot: 'bg-[#94A3B8]', text: pendingCount > 0 ? `Offline · ${pendingCount} pending` : 'Offline' }
@@ -139,12 +152,29 @@ export function AppShell({
             <span className="text-sm font-semibold">My Learning Hub</span>
           </div>
 
-          <div className="hidden flex-1 max-w-md items-center gap-2 rounded-lg border border-[#303949] bg-[#202633] px-3 py-1.5 text-sm text-[#94A3B8] lg:flex">
-            <Search className="h-4 w-4" />
-            <span>Universal Search (Ctrl+K) — Phase 3</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="hidden max-w-md flex-1 items-center justify-between gap-2 rounded-lg border border-[#303949] bg-[#202633] px-3 py-1.5 text-sm text-[#94A3B8] transition-colors hover:border-[#F59E0B]/50 hover:text-[#F1F5F9] lg:flex"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="h-4 w-4" />
+              <span>Universal Search across all 11 modules…</span>
+            </span>
+            <kbd className="rounded border border-[#303949] bg-[#151922] px-1.5 py-0.5 font-mono text-[10px]">
+              Ctrl+K
+            </kbd>
+          </button>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Open Universal Search"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#303949] bg-[#202633] text-[#94A3B8] hover:text-[#F1F5F9] lg:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={() => (conflictCount > 0 ? setConflictsOpen(true) : syncNow())}
@@ -193,6 +223,11 @@ export function AppShell({
 
         <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</main>
         <ConflictResolverModal open={conflictsOpen} onClose={() => setConflictsOpen(false)} />
+        <UniversalSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onSelectNav={onSelectNav}
+        />
       </div>
 
       {/* Mobile Bottom Nav */}
