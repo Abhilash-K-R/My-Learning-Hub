@@ -67,3 +67,9 @@
 - **Backend Production Hardening:** Added safe catch-all `unhandled_exception_handler` in `backend/app/utils/errors.py` & wired in `backend/app/main.py` (never exposes stack traces, SQL, secrets, or PII in 500 responses).
 - **Deployment & Recovery Guide:** `docs/DEPLOYMENT.md` covering Mermaid architecture diagram, provider comparison, Render Free cold-start disclaimer, Cloudflare Functions feasibility, CORS/CSRF/Cookie/OAuth review, Neon migration & backup procedures, Google OAuth setup without exposing secrets, disaster recovery playbook, and manual deployment checklist.
 - **Strict Restrictions Honored:** No external accounts created, no deployment performed, no billing details entered, no real credentials committed or requested.
+- **Final Pre-Deploy Hardening & Verification:**
+  - Hardened `frontend/functions/api/[[path]].ts`: strict HTTP method allowlist (`405` on unsupported), `/api/` prefix + path-traversal (`..`, `//`, `\`) rejection, and exact `targetUrl.origin === allowedOrigin.origin` SSRF guard.
+  - **Real Chrome offline process restart test:** Created a Task offline, terminated Chrome completely, relaunched Chrome with the same profile directory, verified Task persisted from disk IndexedDB, reconnected, and confirmed `sync_outbox` drained to `0`.
+  - **Real Chrome two-client conflict UI walkthrough:** Edited a synced Resource offline in Chrome, updated the same record on PG17 as a second client, reconnected Chrome → Conflict Resolver banner & modal displayed both local and server values → clicked **Keep My Local Version** → confirmed resolved cleanly.
+  - Confirmed `mlh_app` lacks `DELETE` privilege on `sync_conflicts` (`InsufficientPrivilege`) as designed.
+  - Confirmed v1 remains strictly **single-user** (`ALLOWED_GOOGLE_SUB`).

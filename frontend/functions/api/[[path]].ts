@@ -22,6 +22,8 @@ interface PagesContext {
   env: Env;
 }
 
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
+
 const FORWARDED_REQUEST_HEADERS = [
   'accept',
   'content-type',
@@ -67,12 +69,26 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     );
   }
 
+  const method = request.method.toUpperCase();
+  if (!ALLOWED_METHODS.has(method)) {
+    return jsonError(405, 'method_not_allowed', 'HTTP method is not allowed.');
+  }
+
   let targetUrl: URL;
   try {
     const incomingUrl = new URL(request.url);
-    targetUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, `${rawOrigin}/`);
-    if (targetUrl.protocol !== 'https:' && targetUrl.protocol !== 'http:') {
+    const pathname = incomingUrl.pathname;
+    if (!pathname.startsWith('/api/') || pathname.includes('..') || pathname.includes('//') || pathname.includes('\\')) {
+      return jsonError(400, 'invalid_path', 'Invalid API proxy path.');
+    }
+    const allowedOrigin = new URL(rawOrigin);
+    if (allowedOrigin.protocol !== 'https:' && allowedOrigin.protocol !== 'http:') {
       throw new Error('Invalid protocol');
+    }
+    targetUrl = new URL(`${pathname}${incomingUrl.search}`, `${allowedOrigin.origin}/`);
+    // Prevent open-proxy / SSRF: upstream origin must exactly match configured BACKEND_ORIGIN.
+    if (targetUrl.origin !== allowedOrigin.origin) {
+      return jsonError(400, 'invalid_path', 'Cross-origin proxy destination rejected.');
     }
   } catch {
     return jsonError(502, 'bad_gateway', 'Invalid upstream backend URL.');
@@ -84,7 +100,6 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     if (val) outboundHeaders.set(name, val);
   }
 
-  const method = request.method.toUpperCase();
   const hasBody = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
   let upstreamResp: Response;
