@@ -109,6 +109,8 @@ export function BackupSettingsPage() {
         err instanceof Error ? err.message : 'Invalid JSON backup file. No data was modified.',
         'error',
       );
+    } finally {
+      e.target.value = '';
     }
   };
 

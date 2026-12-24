@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import { type LocalSyncConflict, db } from '../database/db.ts';
@@ -20,6 +20,15 @@ export function ConflictResolverModal({ open, onClose }: ConflictResolverModalPr
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [manualEdits, setManualEdits] = useState<Record<string, Record<string, string>>>({});
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -61,7 +70,15 @@ export function ConflictResolverModal({ open, onClose }: ConflictResolverModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sync Conflict Resolver"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl border border-[#303949] bg-[#202633]">
         <div className="flex items-center justify-between border-b border-[#303949] px-5 py-4">
           <div className="flex items-center gap-2">
@@ -71,6 +88,7 @@ export function ConflictResolverModal({ open, onClose }: ConflictResolverModalPr
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close conflict resolver"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-[#272E3E] hover:text-[#F1F5F9]"
           >
             <X className="h-4 w-4" />

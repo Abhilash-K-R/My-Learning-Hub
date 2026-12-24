@@ -16,7 +16,8 @@
 | Phase 4: Core Application APIs (All 15 Groups) | **Done** | Git commit `21248b2`; all 19 FastAPI routers wired & verified on live PG17 (`mlh_app`). 45/45 backend tests passed. |
 | Phase 5: Frontend Module Integration | **Done** | Git commit `ba5e982`; all 13 UI modules connected to Dexie.js + sync engine + APIs; reusable UI primitives; `Ctrl+K` Universal Search. |
 | Phase 6A: QA, Security Audit & Offline Verification | **Done** | Git commit `3e93ef3`; 48/48 backend tests (PG17), `typecheck`, PWA `build`, and 12/12 real headless Google Chrome CDP E2E + offline tests passed. |
-| Phase 6B: Deployment Preparation (No Deploy) | **Done** | **Prepared `.env.production.example`, `render.yaml`, Cloudflare Pages Function same-origin `/api/*` proxy, `frontend/public/_headers`, safe catch-all 500 error handler, and `docs/DEPLOYMENT.md`. Zero external accounts created, nothing deployed.** |
+| Phase 6B: Deployment Preparation (No Deploy) | **Done** | Git commit `bc8ca67` / `5411ba2`; `.env.production.example`, `render.yaml`, hardened CF proxy, offline restart & conflict UI verified in Chrome. |
+| Phase 7: Release Readiness Audit | **Done — Ready w/ Limitations** | **Independent code audit in `docs/RELEASE_AUDIT.md`. Fixed Workbox `/api/*` `navigateFallbackDenylist`, `ConflictResolverModal` a11y, and Backup file-input reset. 48/48 backend tests passed; `npm audit`: 0 crit/0 high/3 mod build-time.** |
 
 ## Phase 4 API Groups Implemented
 - **Group A:** `/api/dashboard`, `/api/resources` (+ `/progress`, `/reopen`), `/api/conversations`, `/api/accounts`
